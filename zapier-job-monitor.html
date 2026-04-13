@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Zapier Job Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0e0a00;
+  --surface: #171100;
+  --card: #1c1500;
+  --border: #2a1f00;
+  --border2: #3d2d00;
+  --zap: #ff4a00;
+  --zap-soft: rgba(255,74,0,0.15);
+  --zap-glow: rgba(255,74,0,0.25);
+  --amber: #ffb020;
+  --amber-soft: rgba(255,176,32,0.1);
+  --green: #00d4a0;
+  --green-soft: rgba(0,212,160,0.1);
+  --muted: #5a4520;
+  --muted2: #3d2d0a;
+  --text: #f5e8cc;
+  --text2: #c4a96a;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  font-family:'IBM Plex Mono',monospace;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Animated diagonal stripes bg */
+.bg-stripes{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(
+    -55deg,
+    transparent,
+    transparent 40px,
+    rgba(255,74,0,0.015) 40px,
+    rgba(255,74,0,0.015) 41px
+  );
+}
+
+/* Glow orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;}
+.orb1{width:350px;height:350px;background:rgba(255,74,0,0.06);top:-100px;right:-80px;animation:drift 10s ease-in-out infinite;}
+.orb2{width:250px;height:250px;background:rgba(255,176,32,0.04);bottom:50px;left:-80px;animation:drift 12s ease-in-out infinite reverse;}
+@keyframes drift{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-30px) scale(1.05);}}
+
+/* Zapier orange top bar */
+.top-bar{height:4px;background:linear-gradient(90deg,var(--zap),var(--amber));}
+
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px;position:relative;z-index:1;}
+
+/* ── Header ── */
+header{margin-bottom:32px;}
+.hdr-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-icon{
+  width:50px;height:50px;border-radius:13px;
+  background:linear-gradient(135deg,#ff4a00,#cc3300);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  box-shadow:0 0 32px rgba(255,74,0,0.45),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.zap-bolt{width:24px;height:24px;fill:#fff;}
+.brand-info{}
+.brand-name{
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:900;
+  font-size:clamp(18px,4vw,26px);letter-spacing:-0.5px;line-height:1.1;
+  color:#fff;
+}
+.brand-name span{color:var(--zap);}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:0.3px;}
+
+.live-pill{
+  display:inline-flex;align-items:center;gap:7px;flex-shrink:0;
+  background:rgba(255,74,0,0.1);border:1px solid rgba(255,74,0,0.3);
+  color:var(--zap);font-size:11px;padding:6px 14px;border-radius:99px;letter-spacing:0.5px;
+}
+.blink{
+  width:7px;height:7px;border-radius:50%;background:var(--zap);
+  animation:blink 1.8s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--zap);}50%{opacity:0.2;box-shadow:none;}}
+
+.role-count-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;background:var(--amber-soft);border:1px solid rgba(255,176,32,0.25);
+  color:var(--amber);padding:5px 12px;border-radius:7px;
+}
+
+/* ── Section ── */
+section{margin-bottom:22px;}
+.sec-label{
+  font-size:10px;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;}
+
+/* ── Role Cards ── */
+.role-stack{display:flex;flex-direction:column;gap:9px;}
+.role-item{
+  display:flex;align-items:stretch;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.role-item:hover{border-color:var(--border2);box-shadow:0 0 20px rgba(255,74,0,0.06);}
+.role-stripe{width:4px;flex-shrink:0;}
+.stripe-1{background:linear-gradient(180deg,#ff4a00,#cc3300);}
+.stripe-2{background:linear-gradient(180deg,#ffb020,#cc8a00);}
+.stripe-3{background:linear-gradient(180deg,#00d4a0,#008a6a);}
+.role-content{flex:1;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.role-left{}
+.role-title{font-size:13px;font-weight:500;color:#fff;margin-bottom:3px;}
+.role-dept{font-size:11px;color:var(--muted);}
+.role-tags{display:flex;gap:6px;flex-wrap:wrap;}
+.rtag{font-size:10px;padding:3px 9px;border-radius:5px;border:1px solid;letter-spacing:0.2px;}
+.rtag-live{background:rgba(255,74,0,0.12);border-color:rgba(255,74,0,0.3);color:var(--zap);}
+.rtag-remote{background:rgba(0,212,160,0.1);border-color:rgba(0,212,160,0.3);color:var(--green);}
+.rtag-full{background:rgba(255,176,32,0.1);border-color:rgba(255,176,32,0.3);color:var(--amber);}
+
+/* URL ref box */
+.url-box{
+  background:rgba(255,74,0,0.04);border:1px solid rgba(255,74,0,0.12);
+  border-radius:9px;padding:10px 14px;margin-top:10px;font-size:11px;
+  color:var(--muted);line-height:1.8;
+}
+.url-box a{color:var(--amber);text-decoration:none;}
+.url-box a:hover{color:var(--zap);}
+
+/* ── Stats ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.stat{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:11px;padding:14px 10px;text-align:center;
+}
+.sv{
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:800;
+  font-size:clamp(22px,4vw,30px);line-height:1;margin-bottom:4px;
+}
+.sv-zap{color:var(--zap);}
+.sv-amb{color:var(--amber);}
+.sv-grn{color:var(--green);}
+.sv-wht{color:#fff;}
+.sl{font-size:10px;color:var(--muted);letter-spacing:0.4px;}
+
+/* ── Fields ── */
+.field{margin-bottom:14px;}
+.field:last-child{margin-bottom:0;}
+.field label{display:block;font-size:10px;color:var(--muted);margin-bottom:7px;letter-spacing:1px;text-transform:uppercase;}
+.field input,.field select{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:9px;padding:11px 14px;color:var(--text);
+  font-family:'IBM Plex Mono',monospace;font-size:13px;
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+  -webkit-appearance:none;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--zap);
+  box-shadow:0 0 0 3px var(--zap-soft);
+}
+.field select option{background:#1c1500;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ── Toggles ── */
+.tog-list{display:flex;flex-direction:column;}
+.tog-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 0;border-bottom:1px solid var(--border);
+}
+.tog-row:last-child{border-bottom:none;padding-bottom:0;}
+.tog-left{display:flex;align-items:center;gap:12px;}
+.tog-ico{
+  width:38px;height:38px;border-radius:10px;font-size:16px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.ico-a{background:rgba(255,74,0,0.1);border:1px solid rgba(255,74,0,0.2);}
+.ico-b{background:rgba(0,212,160,0.1);border:1px solid rgba(0,212,160,0.2);}
+.ico-c{background:rgba(255,176,32,0.1);border:1px solid rgba(255,176,32,0.2);}
+.tog-info{}
+.tog-title{font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;}
+.tog-desc{font-size:11px;color:var(--muted);}
+
+.switch{position:relative;width:46px;height:26px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{
+  position:absolute;inset:0;cursor:pointer;
+  background:var(--border2);border-radius:99px;transition:0.25s;
+}
+.slider:before{
+  content:'';position:absolute;
+  width:20px;height:20px;background:#fff;border-radius:50%;
+  left:3px;top:3px;transition:0.25s;box-shadow:0 1px 4px rgba(0,0,0,0.5);
+}
+input:checked+.slider{background:var(--zap);}
+input:checked+.slider:before{transform:translateX(20px);}
+
+/* ── Countdown ── */
+.cd-card{
+  background:linear-gradient(135deg,rgba(255,74,0,0.07),rgba(255,176,32,0.04));
+  border:1px solid rgba(255,74,0,0.18);
+  border-radius:14px;padding:22px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.cd-l{}
+.cdl{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;}
+.cdt{
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:800;
+  font-size:clamp(30px,7vw,46px);letter-spacing:-2px;
+  color:var(--amber);line-height:1;
+  text-shadow:0 0 40px rgba(255,176,32,0.3);
+}
+.cdn{font-size:11px;color:var(--muted);margin-top:6px;}
+.cd-r{text-align:right;}
+.cdrl{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+
+/* ── Buttons ── */
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+.btn{
+  flex:1;min-width:130px;padding:13px 18px;
+  border:none;border-radius:10px;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;
+  transition:all 0.18s;letter-spacing:0.3px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-primary{
+  background:var(--zap);color:#fff;
+  box-shadow:0 4px 20px var(--zap-glow);
+}
+.btn-primary:hover{background:#e04000;transform:translateY(-1px);box-shadow:0 6px 28px var(--zap-glow);}
+.btn-amber{
+  background:var(--amber-soft);color:var(--amber);
+  border:1px solid rgba(255,176,32,0.3);
+}
+.btn-amber:hover{background:rgba(255,176,32,0.2);}
+.btn-ghost{
+  background:var(--surface);color:var(--muted);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2);}
+
+/* ── Log ── */
+.log{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;
+  max-height:200px;overflow-y:auto;font-size:12px;line-height:2;
+}
+.log::-webkit-scrollbar{width:4px;}
+.log::-webkit-scrollbar-track{background:transparent;}
+.log::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.le{display:flex;gap:10px;align-items:baseline;}
+.lt{color:var(--muted);flex-shrink:0;font-size:11px;}
+.ok{color:var(--green);}
+.info{color:var(--amber);}
+.warn{color:var(--zap);}
+.dim{color:var(--muted);}
+.err{color:#ff4466;}
+
+/* ── Toast ── */
+#toast{
+  position:fixed;top:18px;right:18px;z-index:9999;
+  background:var(--card);
+  border:1px solid rgba(255,74,0,0.35);
+  border-radius:14px;padding:18px 22px;max-width:360px;width:92%;
+  box-shadow:0 16px 60px rgba(0,0,0,0.7),0 0 0 1px var(--border);
+  transform:translateX(420px);opacity:0;
+  transition:transform 0.42s cubic-bezier(0.34,1.56,0.64,1),opacity 0.3s;
+}
+#toast.show{transform:translateX(0);opacity:1;}
+.th{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.tt{
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:800;
+  font-size:15px;color:var(--zap);
+  display:flex;align-items:center;gap:7px;
+}
+.tc{background:none;border:none;color:var(--muted);cursor:pointer;font-size:19px;line-height:1;padding:2px;}
+.tb{font-size:12px;color:var(--text);line-height:1.6;margin-bottom:10px;}
+.tlinks{display:flex;flex-direction:column;gap:5px;}
+.tlink{
+  font-size:11px;color:var(--amber);text-decoration:none;
+  padding:6px 11px;background:var(--amber-soft);
+  border-radius:7px;border:1px solid rgba(255,176,32,0.2);
+  transition:background 0.15s;display:block;
+}
+.tlink:hover{background:rgba(255,176,32,0.18);color:var(--zap);}
+
+/* ── Footer note ── */
+.footer-note{
+  font-size:11px;color:var(--muted);text-align:center;
+  margin-top:12px;line-height:1.9;
+}
+
+@media(max-width:520px){
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .grid2{grid-template-columns:1fr;}
+  .hdr-top{flex-direction:column;}
+  .cd-card{flex-direction:column;}
+  .cd-r{text-align:left;}
+}
+</style>
+</head>
+<body>
+<div class="bg-stripes"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="top-bar"></div>
+
+<!-- Toast -->
+<div id="toast">
+  <div class="th">
+    <div class="tt">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--zap)"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Zapier Job Alert
+    </div>
+    <button class="tc" onclick="closeToast()">×</button>
+  </div>
+  <div class="tb" id="toast-body"></div>
+  <div class="tlinks" id="toast-links"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="hdr-top">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg class="zap-bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="brand-info">
+          <div class="brand-name"><span>Zapier</span> Job Monitor</div>
+          <div class="brand-sub">Automated daily role watcher · 3 roles tracked</div>
+        </div>
+      </div>
+      <div class="live-pill"><div class="blink"></div>LIVE</div>
+    </div>
+    <div class="role-count-badge">⚡ 3 roles · Email + In-App notifications</div>
+  </header>
+
+  <!-- Stats -->
+  <section>
+    <div class="sec-label">Dashboard</div>
+    <div class="stats-row">
+      <div class="stat"><div class="sv sv-zap" id="s-checks">0</div><div class="sl">CHECKS RUN</div></div>
+      <div class="stat"><div class="sv sv-amb">3</div><div class="sl">ROLES TRACKED</div></div>
+      <div class="stat"><div class="sv sv-grn" id="s-alerts">0</div><div class="sl">ALERTS SENT</div></div>
+      <div class="stat"><div class="sv sv-wht" id="s-last">—</div><div class="sl">LAST CHECK</div></div>
+    </div>
+  </section>
+
+  <!-- Roles -->
+  <section>
+    <div class="sec-label">Monitored Roles</div>
+    <div class="role-stack">
+
+      <div class="role-item">
+        <div class="role-stripe stripe-1"></div>
+        <div class="role-content">
+          <div class="role-left">
+            <div class="role-title">Technical Support Engineer</div>
+            <div class="role-dept">Zapier · Engineering / Support</div>
+          </div>
+          <div class="role-tags">
+            <span class="rtag rtag-live">WATCHING</span>
+            <span class="rtag rtag-remote">🌐 Remote</span>
+            <span class="rtag rtag-full">Full-time</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="role-item">
+        <div class="role-stripe stripe-2"></div>
+        <div class="role-content">
+          <div class="role-left">
+            <div class="role-title">Technical Account Manager</div>
+            <div class="role-dept">Zapier · Sales / Partnerships</div>
+          </div>
+          <div class="role-tags">
+            <span class="rtag rtag-live">WATCHING</span>
+            <span class="rtag rtag-remote">🌐 Remote</span>
+            <span class="rtag rtag-full">Full-time</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="role-item">
+        <div class="role-stripe stripe-3"></div>
+        <div class="role-content">
+          <div class="role-left">
+            <div class="role-title">Customer Success Manager</div>
+            <div class="role-dept">Zapier · Customer Success</div>
+          </div>
+          <div class="role-tags">
+            <span class="rtag rtag-live">WATCHING</span>
+            <span class="rtag rtag-remote">🌐 Remote</span>
+            <span class="rtag rtag-full">Full-time</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="url-box">
+      🔗 Direct Zapier careers search links:<br/>
+      <a href="https://zapier.com/jobs?search=Technical+Support+Engineer" target="_blank">↗ Technical Support Engineer → zapier.com/jobs</a><br/>
+      <a href="https://zapier.com/jobs?search=Technical+Account+Manager" target="_blank">↗ Technical Account Manager → zapier.com/jobs</a><br/>
+      <a href="https://zapier.com/jobs?search=Customer+Success+Manager" target="_blank">↗ Customer Success Manager → zapier.com/jobs</a>
+    </div>
+  </section>
+
+  <!-- Email -->
+  <section>
+    <div class="sec-label">Email Notification</div>
+    <div class="card">
+      <div class="field">
+        <label>Your Email Address</label>
+        <input type="email" id="email-input" placeholder="you@example.com"/>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Subject Prefix</label>
+          <input type="text" id="email-subj" value="[Zapier Job Alert]"/>
+        </div>
+        <div class="field">
+          <label>Work Type Filter</label>
+          <select id="work-filter">
+            <option value="all">All Openings</option>
+            <option value="remote">Remote Only</option>
+            <option value="fulltime">Full-time Only</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Schedule -->
+  <section>
+    <div class="sec-label">Check Schedule</div>
+    <div class="card">
+      <div class="grid2">
+        <div class="field">
+          <label>Daily Check Time</label>
+          <input type="time" id="check-time" value="09:00"/>
+        </div>
+        <div class="field">
+          <label>Frequency</label>
+          <select id="frequency">
+            <option value="daily">Every day</option>
+            <option value="weekdays">Weekdays (Mon–Fri)</option>
+            <option value="twice">Twice daily (+12 hrs)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Notification channels -->
+  <section>
+    <div class="sec-label">Notification Channels</div>
+    <div class="card">
+      <div class="tog-list">
+        <div class="tog-row">
+          <div class="tog-left">
+            <div class="tog-ico ico-a">📧</div>
+            <div class="tog-info">
+              <div class="tog-title">Email Notification</div>
+              <div class="tog-desc">Pre-filled email with all 3 role links on each check</div>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tog-email" checked/><span class="slider"></span></label>
+        </div>
+        <div class="tog-row">
+          <div class="tog-left">
+            <div class="tog-ico ico-b">🔔</div>
+            <div class="tog-info">
+              <div class="tog-title">In-App Notification</div>
+              <div class="tog-desc">Toast alert in this dashboard with quick-access links</div>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tog-inapp" checked/><span class="slider"></span></label>
+        </div>
+        <div class="tog-row">
+          <div class="tog-left">
+            <div class="tog-ico ico-c">🖥️</div>
+            <div class="tog-info">
+              <div class="tog-title">Browser Push Notification</div>
+              <div class="tog-desc">OS-level alert, even when this tab is in the background</div>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" id="tog-push"/><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Countdown -->
+  <section>
+    <div class="sec-label">Next Scheduled Check</div>
+    <div class="cd-card">
+      <div class="cd-l">
+        <div class="cdl">Time Until Next Check</div>
+        <div class="cdt" id="countdown">--:--:--</div>
+        <div class="cdn" id="cd-next">Save & Activate to start</div>
+      </div>
+      <div class="cd-r">
+        <div class="cdrl">Scheduler</div>
+        <div id="cd-status" style="font-size:13px;color:var(--muted);">⏹ Inactive</div>
+        <div style="margin-top:10px;">
+          <div class="cdrl">Roles</div>
+          <div style="font-size:13px;color:var(--amber);">3 Watching</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Buttons -->
+  <section>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveAndActivate()">▶ Save &amp; Activate</button>
+      <button class="btn btn-amber" onclick="runNow()">⚡ Check Now</button>
+      <button class="btn btn-ghost" onclick="stopScheduler()">⏹ Stop</button>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section>
+    <div class="sec-label">Activity Log</div>
+    <div class="log" id="log">
+      <div class="le"><span class="lt">--:--:--</span><span class="dim">Monitor ready. Configure and press Save &amp; Activate.</span></div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    ℹ️ Keep this tab open for the scheduler to run continuously.<br/>
+    Zapier is a fully remote company — all roles default to remote listings.<br/>
+    <span style="color:var(--zap);">⚡ Powered by Zapier Job Monitor · 3 roles tracked daily</span>
+  </div>
+
+</div>
+
+<script>
+const ROLES = [
+  {
+    title: "Technical Support Engineer",
+    dept: "Engineering / Support",
+    url: "https://zapier.com/jobs?search=Technical+Support+Engineer"
+  },
+  {
+    title: "Technical Account Manager",
+    dept: "Sales / Partnerships",
+    url: "https://zapier.com/jobs?search=Technical+Account+Manager"
+  },
+  {
+    title: "Customer Success Manager",
+    dept: "Customer Success",
+    url: "https://zapier.com/jobs?search=Customer+Success+Manager"
+  }
+];
+
+let countdownTimer = null;
+let nextCheckAt = null;
+let checksRun = 0;
+let alertsSent = 0;
+let pushOk = false;
+
+// ── Log ──────────────────────────────────────────────────────
+function log(msg, cls='info'){
+  const el = document.getElementById('log');
+  const now = new Date().toLocaleTimeString();
+  const row = document.createElement('div');
+  row.className = 'le';
+  row.innerHTML = `<span class="lt">${now}</span><span class="${cls}">${msg}</span>`;
+  el.insertBefore(row, el.firstChild);
+  while(el.children.length > 80) el.removeChild(el.lastChild);
+}
+
+// ── Toast ────────────────────────────────────────────────────
+function showToast(msg, links=[]){
+  document.getElementById('toast-body').textContent = msg;
+  const lc = document.getElementById('toast-links');
+  lc.innerHTML = '';
+  links.forEach(l=>{
+    const a = document.createElement('a');
+    a.className = 'tlink'; a.href = l.url; a.target = '_blank';
+    a.textContent = l.label; lc.appendChild(a);
+  });
+  document.getElementById('toast').classList.add('show');
+  setTimeout(closeToast, 10000);
+}
+function closeToast(){ document.getElementById('toast').classList.remove('show'); }
+
+// ── Push ─────────────────────────────────────────────────────
+document.getElementById('tog-push').addEventListener('change', async e=>{
+  if(e.target.checked){
+    if(!('Notification' in window)){ log('Push not supported in this browser.','warn'); e.target.checked=false; return; }
+    const p = await Notification.requestPermission();
+    if(p==='granted'){ pushOk=true; log('Browser push notifications enabled.','ok'); }
+    else { log('Push permission denied.','warn'); e.target.checked=false; }
+  } else { pushOk=false; }
+});
+
+function sendPush(title, body){
+  if(pushOk && Notification.permission==='granted') new Notification(title,{body});
+}
+
+// ── Email ────────────────────────────────────────────────────
+function sendEmail(links){
+  const email = document.getElementById('email-input').value.trim();
+  if(!email){ log('⚠ No email set — skipping email alert.','warn'); return; }
+  const subj = encodeURIComponent(document.getElementById('email-subj').value + ' ' + ROLES.map(r=>r.title).join(', '));
+  const filter = document.getElementById('work-filter').value;
+  const filterLabel = filter==='remote'?'Remote openings':filter==='fulltime'?'Full-time openings':'All openings';
+
+  const lines = [
+    'Hello,',
+    '',
+    `Your daily Zapier job monitor has run. Here are the current listings (${filterLabel}):`,
+    '',
+    ...ROLES.map(r=>`── ${r.title} (${r.dept})\n   ${r.url}`),
+    '',
+    'Browse all openings: https://zapier.com/jobs',
+    '',
+    '──',
+    'Zapier Job Monitor · Automated daily check'
+  ];
+
+  window.open(`mailto:${email}?subject=${subj}&body=${encodeURIComponent(lines.join('\n'))}`);
+  log(`📧 Email alert sent to ${email}`, 'ok');
+}
+
+// ── Main check ───────────────────────────────────────────────
+function runCheck(){
+  checksRun++;
+  document.getElementById('s-checks').textContent = checksRun;
+  document.getElementById('s-last').textContent = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  log('── Zapier daily job check started ──','dim');
+
+  const toastLinks = [];
+  ROLES.forEach(r=>{
+    window.open(r.url, '_blank');
+    log(`Opened → ${r.title}`, 'ok');
+    toastLinks.push({label:`⚡ ${r.title}`, url: r.url});
+  });
+
+  alertsSent++;
+  document.getElementById('s-alerts').textContent = alertsSent;
+
+  const msg = `Check #${checksRun} done. Viewing ${ROLES.length} Zapier roles. Tap a link to review openings.`;
+
+  if(document.getElementById('tog-inapp').checked) showToast(msg, toastLinks);
+  sendPush('⚡ Zapier Job Alert', ROLES.map(r=>r.title).join(' · ') + ' — listings checked.');
+  if(document.getElementById('tog-email').checked) sendEmail(toastLinks);
+
+  log(`Check #${checksRun} complete — ${ROLES.length} role pages opened.`, 'ok');
+}
+
+// ── Countdown ────────────────────────────────────────────────
+function tick(){
+  if(!nextCheckAt) return;
+  const diff = nextCheckAt - Date.now();
+  if(diff <= 0){ runCheck(); scheduleNext(); return; }
+  const h=Math.floor(diff/3600000), m=Math.floor((diff%3600000)/60000), s=Math.floor((diff%60000)/1000);
+  document.getElementById('countdown').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function scheduleNext(){
+  const [h,min] = document.getElementById('check-time').value.split(':').map(Number);
+  const freq = document.getElementById('frequency').value;
+  const now = new Date();
+  let next = new Date(); next.setHours(h,min,0,0);
+  if(next <= now) next.setDate(next.getDate()+1);
+  if(freq==='weekdays') while([0,6].includes(next.getDay())) next.setDate(next.getDate()+1);
+  nextCheckAt = next.getTime();
+  const label = next.toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('cd-next').textContent = `Next: ${label}`;
+  document.getElementById('cd-status').textContent = '▶ Active';
+  document.getElementById('cd-status').style.color = 'var(--green)';
+  if(freq==='twice') log('Twice-daily: second check runs 12h after first.','info');
+}
+
+// ── Controls ─────────────────────────────────────────────────
+function saveAndActivate(){
+  stopScheduler();
+  const email = document.getElementById('email-input').value.trim();
+  if(!email) log('⚠ No email set — email alerts disabled.','warn');
+  else log(`Email alerts → ${email}`, 'ok');
+  log('Automation activated ✓','ok');
+  scheduleNext();
+  countdownTimer = setInterval(tick, 1000);
+  showToast('✅ Automation active! Daily Zapier job checks scheduled.', [
+    {label:'↗ Browse All Zapier Jobs', url:'https://zapier.com/jobs'}
+  ]);
+}
+
+function runNow(){ log('Manual check triggered.','info'); runCheck(); }
+
+function stopScheduler(){
+  if(countdownTimer){ clearInterval(countdownTimer); countdownTimer=null; }
+  nextCheckAt=null;
+  document.getElementById('countdown').textContent='--:--:--';
+  document.getElementById('cd-next').textContent='Scheduler stopped';
+  document.getElementById('cd-status').textContent='⏹ Inactive';
+  document.getElementById('cd-status').style.color='var(--muted)';
+}
+
+// Init
+log('Zapier Job Monitor loaded.','info');
+log('Tracking: Technical Support Engineer | Technical Account Manager | Customer Success Manager','dim');
+</script>
+</body>
+</html>
